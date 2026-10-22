@@ -615,12 +615,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
               <p>Platform: Web / Plus+Launcher</p>
               <p>Storage: Local Storage</p>
               <p>URL: plus-launcher.vercel.app</p>
-              <p>Version: 1.5.0</p>
+              <p>Version: 10.5.0</p>
             </div>
           </div>
 
           <div className="text-[8px] text-gray-500 text-center uppercase tracking-widest pt-2 flex flex-col gap-1 mt-4">
-            <span>Plus+Launcher v1.5.0</span>
+            <span>plus+launcher v10.5.0</span>
             <span className="text-blue-500 font-bold">
               powered by gultekinegem21max
             </span>

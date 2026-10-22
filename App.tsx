@@ -982,7 +982,8 @@ export default function App() {
         />
       )}
 
-      <div className="max-w-7xl mx-auto space-y-12 relative z-10">
+      <div className="max-w-7xl mx-auto space-y-8 md:space-y-10 relative z-10">
+
         <Header
           isEditMode={isEditMode}
           onToggleEditMode={() => setIsEditMode(!isEditMode)}
