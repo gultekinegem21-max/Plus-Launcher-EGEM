@@ -56,6 +56,7 @@ import AppCard from "./components/AppCard";
 import AddAppModal from "./components/AddAppModal";
 import LockScreen from "./components/LockScreen";
 import SettingsModal from "./components/SettingsModal";
+import DownloadAppPopup from "./components/DownloadAppPopup";
 import type { AppItem, StoredApp, LauncherSettings } from "./types";
 import {
   MailIcon,
@@ -183,6 +184,8 @@ export default function App() {
         appleLink.href = settings.appIcon;
       }
 
+      const resolveIconUrl = (path: string) => new URL(path, window.location.href).href;
+
       const manifest = {
         name: settings.appName || "Plus+Launcher",
         short_name: settings.appName || "Plus+Launcher",
@@ -195,31 +198,31 @@ export default function App() {
         theme_color: "#1e3a8a",
         icons: [
           {
-            src: settings.appIcon ? new URL(settings.appIcon, window.location.href).href : 'https://ui-avatars.com/api/?name=Plus+Launcher&size=192&background=1e3a8a&color=fff',
+            src: resolveIconUrl(settings.appIcon || "/icon-192.png?v=2"),
             sizes: "192x192",
             type: "image/png",
             purpose: "any"
           },
           {
-            src: settings.appIcon ? new URL(settings.appIcon, window.location.href).href : 'https://ui-avatars.com/api/?name=Plus+Launcher&size=192&background=1e3a8a&color=fff',
+            src: resolveIconUrl(settings.appIcon || "/icon-192.png?v=2"),
             sizes: "192x192",
             type: "image/png",
             purpose: "maskable"
           },
           {
-            src: settings.appIcon ? new URL(settings.appIcon, window.location.href).href : 'https://ui-avatars.com/api/?name=Plus+Launcher&size=256&background=1e3a8a&color=fff',
+            src: resolveIconUrl(settings.appIcon || "/icon-256.png?v=2"),
             sizes: "256x256",
             type: "image/png",
             purpose: "any"
           },
           {
-            src: settings.appIcon ? new URL(settings.appIcon, window.location.href).href : 'https://ui-avatars.com/api/?name=Plus+Launcher&size=512&background=1e3a8a&color=fff',
+            src: resolveIconUrl(settings.appIcon || "/icon-512.png?v=2"),
             sizes: "512x512",
             type: "image/png",
             purpose: "any"
           },
           {
-            src: settings.appIcon ? new URL(settings.appIcon, window.location.href).href : 'https://ui-avatars.com/api/?name=Plus+Launcher&size=512&background=1e3a8a&color=fff',
+            src: resolveIconUrl(settings.appIcon || "/icon-512.png?v=2"),
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable"
@@ -729,15 +732,12 @@ export default function App() {
         <div className="bg-white/5 p-8 rounded-3xl border border-white/10 text-center space-y-8 max-w-sm w-full backdrop-blur-2xl shadow-2xl relative z-10 animate-in fade-in slide-in-from-bottom-8 duration-700">
           <div className="w-24 h-24 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto border border-blue-500/20 shadow-[0_0_40px_rgba(59,130,246,0.15)] relative">
             <div className="absolute inset-0 rounded-full border border-blue-500/30 animate-ping opacity-20" />
-            {settings.appIcon ? (
-              <img
-                src={settings.appIcon}
-                alt="App Logo"
-                className="w-14 h-14 rounded-2xl object-cover bg-white/5 border border-white/10 shadow-[0_0_20px_rgba(255,255,255,0.1)] relative z-10"
-              />
-            ) : (
-              <UserIcon className="w-12 h-12 text-blue-500 relative z-10" />
-            )}
+            <img
+              src={settings.appIcon || "/icon-192.png?v=2"}
+              alt="Plus+Launcher Logo"
+              referrerPolicy="no-referrer"
+              className="w-16 h-16 rounded-2xl object-cover bg-white/5 border border-white/15 shadow-[0_0_24px_rgba(168,85,247,0.4)] relative z-10"
+            />
           </div>
           <div className="space-y-2">
             <h1 className="text-2xl font-black text-white uppercase tracking-widest bg-gradient-to-br from-white to-gray-400 bg-clip-text text-transparent">
@@ -1197,6 +1197,12 @@ export default function App() {
         onChangeLanguage={(lang) => saveSettings({ ...settings, language: lang })}
         wallpaper={settings.wallpaper}
         onChangeWallpaper={(url) => saveSettings({ ...settings, wallpaper: url })}
+      />
+
+      <DownloadAppPopup
+        appIcon={settings.appIcon}
+        appName={settings.appName || "Plus+Launcher"}
+        enabled={!!currentUser && !isLocked}
       />
     </div>
   );

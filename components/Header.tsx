@@ -46,21 +46,29 @@ const Header: React.FC<HeaderProps> = ({ isEditMode, onToggleEditMode, hasCustom
   return (
     <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center text-white w-full gap-4">
         <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="flex flex-col items-start gap-1 shrink-0">
-                <div className="flex items-center gap-2">
-                    <h1 className="text-xl font-bold">Plus<span className="text-blue-500">+</span>Launcher</h1>
-                    <span className="text-[10px] text-blue-400 font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/25">
-                        v10.5.0
-                    </span>
+            <div className="flex items-center gap-2.5 shrink-0">
+                <img
+                    src={appIcon || "/icon-192.png?v=2"}
+                    alt="Plus+Launcher"
+                    referrerPolicy="no-referrer"
+                    className="w-9 h-9 rounded-xl object-cover border border-white/15 shadow-lg shadow-purple-500/25 shrink-0"
+                />
+                <div className="flex flex-col items-start gap-1 shrink-0">
+                    <div className="flex items-center gap-2">
+                        <h1 className="text-xl font-bold leading-none">Plus<span className="text-blue-500">+</span>Launcher</h1>
+                        <span className="text-[10px] text-blue-400 font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/25">
+                            v10.5.0
+                        </span>
+                    </div>
+                    <button
+                        onClick={onOpenSettings}
+                        title="plus+launcher v10.5.0 (App Info)"
+                        className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 backdrop-blur-sm text-[9px] text-gray-300 transition-colors cursor-pointer select-none w-fit"
+                    >
+                        <span className="w-1 h-1 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                        <span className="font-medium tracking-tight">plus+launcher v10.5.0</span>
+                    </button>
                 </div>
-                <button
-                    onClick={onOpenSettings}
-                    title="plus+launcher v10.5.0 (App Info)"
-                    className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 backdrop-blur-sm text-[9px] text-gray-300 transition-colors cursor-pointer select-none w-fit"
-                >
-                    <span className="w-1 h-1 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                    <span className="font-medium tracking-tight">plus+launcher v10.5.0</span>
-                </button>
             </div>
             <div className="flex-1" />
             <div className="sm:hidden shrink-0">
