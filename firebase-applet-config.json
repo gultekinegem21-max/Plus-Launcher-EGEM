@@ -1,10 +1,12 @@
 {
-  "projectId": "remixed-project-id",
-  "appId": "remixed-app-id",
-  "apiKey": "remixed-api-key",
-  "authDomain": "remixed-auth-domain",
-  "firestoreDatabaseId": "remixed-firestore-database-id",
-  "storageBucket": "remixed-storage-bucket",
-  "messagingSenderId": "remixed-messaging-sender-id",
-  "measurementId": "remixed-measurement-id"
+  "projectId": "cryptic-influence-ptpdm",
+  "appId": "1:928027839567:web:866245a067b8c095572e3a",
+  "apiKey": "AIzaSyDw483oLbZwraWqS-UCVY1gGTcb4-GBZig",
+  "authDomain": "cryptic-influence-ptpdm.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-browsearch-0bb7269d-5130-4bd6-90a2-30265de83a0e",
+  "storageBucket": "cryptic-influence-ptpdm.firebasestorage.app",
+  "messagingSenderId": "928027839567",
+  "measurementId": "",
+  "oAuthClientId": "928027839567-fq6arvg1tgothcb7bim3ah025ef6393i.apps.googleusercontent.com",
+  "recaptchaSiteKey": ""
 }
