@@ -207,8 +207,8 @@ export const WeatherWidget: React.FC<{ language?: string }> = ({ language = 'en'
       const cached = localStorage.getItem('weather_cache');
       if (cached) {
         const parsed = JSON.parse(cached);
-        // If cached less than 30 minutes ago
-        if (Date.now() - parsed.updatedAt < 30 * 60 * 1000) {
+        // Use cached data if fresh (<30 min) or whenever offline
+        if (Date.now() - parsed.updatedAt < 30 * 60 * 1000 || !navigator.onLine) {
           return parsed;
         }
       }
@@ -335,6 +335,9 @@ export const WeatherWidget: React.FC<{ language?: string }> = ({ language = 'en'
 
   // Initialize: load cached coordinates or prompt user
   useEffect(() => {
+    if (!navigator.onLine) {
+      return;
+    }
     const saved = localStorage.getItem('weather_last_coords');
     if (saved) {
       try {

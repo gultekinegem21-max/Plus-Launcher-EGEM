@@ -1,4 +1,5 @@
 import React from "react";
+import type { User } from "firebase/auth";
 import { t } from "../i18n";
 import {
   LockIcon,
@@ -8,6 +9,7 @@ import {
   MailIcon,
 } from "./Icons";
 import AdminFeedbackViewer from "./AdminFeedbackViewer";
+import GoogleSignInButton from "./GoogleSignInButton";
 import { submitFeedback, FeedbackCategory } from "../services/feedbackService";
 
 interface SettingsModalProps {
@@ -27,6 +29,9 @@ interface SettingsModalProps {
   onManageRecovery?: () => void;
   onAddApp?: () => void;
   currentUser?: string | null;
+  googleUser?: User | null;
+  onGoogleSignIn?: () => void;
+  isGoogleSigningIn?: boolean;
   onLogout?: () => void;
   onDeleteAccount?: () => void;
   onLogin?: (username: string, remember: boolean) => void;
@@ -58,6 +63,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   onManageRecovery,
   onAddApp,
   currentUser,
+  googleUser,
+  onGoogleSignIn,
+  isGoogleSigningIn,
   onLogout,
   onDeleteAccount,
   onLogin,
@@ -155,99 +163,126 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             <p className="text-white text-xs font-medium">Account Settings</p>
             {currentUser ? (
               <div className="flex flex-col gap-3 bg-black/20 p-3 rounded-xl border border-gray-700/50">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
-                      Active Account
-                    </p>
-                    <p className="text-sm font-medium text-white truncate max-w-[150px]">
-                      {currentUser}
-                    </p>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {googleUser?.photoURL && (
+                      <img
+                        src={googleUser.photoURL}
+                        alt={currentUser}
+                        referrerPolicy="no-referrer"
+                        className="w-8 h-8 rounded-full border border-white/15 object-cover shrink-0"
+                      />
+                    )}
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest flex items-center gap-1.5">
+                        <span>{googleUser ? "Google Account" : "Active Account"}</span>
+                      </p>
+                      <p className="text-sm font-medium text-white truncate max-w-[160px]">
+                        {currentUser}
+                      </p>
+                      {googleUser?.email && googleUser.email !== currentUser && (
+                        <p className="text-[10px] text-gray-400 truncate max-w-[160px]">
+                          {googleUser.email}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   {onLogout && (
                     <button
                       onClick={onLogout}
-                      className="bg-red-500/10 hover:bg-red-500/20 text-red-500 px-3 py-1.5 rounded border border-red-500/20 text-[10px] font-bold uppercase transition-colors"
+                      className="bg-red-500/10 hover:bg-red-500/20 text-red-500 px-3 py-1.5 rounded border border-red-500/20 text-[10px] font-bold uppercase transition-colors shrink-0"
                     >
                       Sign Out
                     </button>
                   )}
                 </div>
 
-                {!showConfirmDelete ? (
-                  <button
-                    onClick={() => setShowConfirmDelete(true)}
-                    className="w-full bg-red-600/10 hover:bg-red-600/20 text-red-400 py-1.5 border border-red-600/20 hover:border-red-600/40 rounded text-[10px] font-bold uppercase transition-all tracking-wider text-center"
-                  >
-                    Delete Account
-                  </button>
-                ) : (
-                  <div className="flex flex-col gap-2 pt-1 border-t border-gray-800/60 animate-in fade-in duration-200">
-                    <p className="text-[10px] text-red-400 font-bold uppercase tracking-wider text-center leading-normal">
-                      Are you sure? This will delete your local account credentials and log you out.
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={() => {
-                          if (onDeleteAccount) onDeleteAccount();
-                          setShowConfirmDelete(false);
-                        }}
-                        className="bg-red-600 hover:bg-red-500 text-white py-1.5 rounded text-[10px] font-bold uppercase transition-colors"
-                      >
-                        Yes, Delete
-                      </button>
-                      <button
-                        onClick={() => setShowConfirmDelete(false)}
-                        className="bg-gray-800 hover:bg-gray-700 text-gray-300 py-1.5 rounded text-[10px] font-bold uppercase transition-colors"
-                      >
-                        Cancel
-                      </button>
+                {!googleUser && (
+                  !showConfirmDelete ? (
+                    <button
+                      onClick={() => setShowConfirmDelete(true)}
+                      className="w-full bg-red-600/10 hover:bg-red-600/20 text-red-400 py-1.5 border border-red-600/20 hover:border-red-600/40 rounded text-[10px] font-bold uppercase transition-all tracking-wider text-center"
+                    >
+                      Delete Account
+                    </button>
+                  ) : (
+                    <div className="flex flex-col gap-2 pt-1 border-t border-gray-800/60 animate-in fade-in duration-200">
+                      <p className="text-[10px] text-red-400 font-bold uppercase tracking-wider text-center leading-normal">
+                        Are you sure? This will delete your local account credentials and log you out.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => {
+                            if (onDeleteAccount) onDeleteAccount();
+                            setShowConfirmDelete(false);
+                          }}
+                          className="bg-red-600 hover:bg-red-500 text-white py-1.5 rounded text-[10px] font-bold uppercase transition-colors"
+                        >
+                          Yes, Delete
+                        </button>
+                        <button
+                          onClick={() => setShowConfirmDelete(false)}
+                          className="bg-gray-800 hover:bg-gray-700 text-gray-300 py-1.5 rounded text-[10px] font-bold uppercase transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  )
                 )}
               </div>
             ) : (
-              <form
-                className="flex flex-col gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const fd = new FormData(e.currentTarget);
-                  const user = fd.get("username") as string;
-                  const remember = fd.get("rememberMe") === "on";
-                  if (user.trim() && onLogin) {
-                    onLogin(user.trim(), remember);
-                  }
-                }}
-              >
-                <div className="flex items-center gap-2">
-                  <input
-                    name="username"
-                    placeholder="Account Name..."
-                    className="bg-black/50 text-white px-3 py-2 rounded-lg text-xs flex-1 border border-gray-700 focus:outline-none focus:border-blue-500"
+              <div className="flex flex-col gap-2.5">
+                <form
+                  className="flex flex-col gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const fd = new FormData(e.currentTarget);
+                    const user = fd.get("username") as string;
+                    const remember = fd.get("rememberMe") === "on";
+                    if (user.trim() && onLogin) {
+                      onLogin(user.trim(), remember);
+                    }
+                  }}
+                >
+                  <div className="flex items-center gap-2">
+                    <input
+                      name="username"
+                      placeholder="Account Name..."
+                      className="bg-black/50 text-white px-3 py-2 rounded-lg text-xs flex-1 border border-gray-700 focus:outline-none focus:border-blue-500"
+                    />
+                    <button
+                      type="submit"
+                      className="bg-blue-600 text-white px-4 py-2 rounded-lg text-[10px] font-bold uppercase h-[34px]"
+                    >
+                      Sign In
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2 px-1">
+                    <input
+                      type="checkbox"
+                      id="settingsRememberMe"
+                      name="rememberMe"
+                      className="w-3.5 h-3.5 rounded border-white/10 bg-black/50 accent-blue-500"
+                      defaultChecked
+                    />
+                    <label
+                      htmlFor="settingsRememberMe"
+                      className="text-gray-400 text-[10px] cursor-pointer select-none"
+                    >
+                      Remember account
+                    </label>
+                  </div>
+                </form>
+                {onGoogleSignIn && (
+                  <GoogleSignInButton
+                    onClick={onGoogleSignIn}
+                    loading={isGoogleSigningIn}
+                    label="Sign in with Google"
+                    compact
                   />
-                  <button
-                    type="submit"
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg text-[10px] font-bold uppercase h-[34px]"
-                  >
-                    Sign In
-                  </button>
-                </div>
-                <div className="flex items-center gap-2 px-1">
-                  <input
-                    type="checkbox"
-                    id="settingsRememberMe"
-                    name="rememberMe"
-                    className="w-3.5 h-3.5 rounded border-white/10 bg-black/50 accent-blue-500"
-                    defaultChecked
-                  />
-                  <label
-                    htmlFor="settingsRememberMe"
-                    className="text-gray-400 text-[10px] cursor-pointer select-none"
-                  >
-                    Remember account
-                  </label>
-                </div>
-              </form>
+                )}
+              </div>
             )}
           </div>
           <div className="h-px bg-gray-700" />

@@ -1,6 +1,13 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import {
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
+  type User,
+} from "firebase/auth";
 import { db, auth } from "./firebase";
 import Header from "./components/Header";
 
@@ -57,6 +64,8 @@ import AddAppModal from "./components/AddAppModal";
 import LockScreen from "./components/LockScreen";
 import SettingsModal from "./components/SettingsModal";
 import DownloadAppPopup from "./components/DownloadAppPopup";
+import GoogleSignInButton from "./components/GoogleSignInButton";
+import OfflineIndicator from "./components/OfflineIndicator";
 import type { AppItem, StoredApp, LauncherSettings } from "./types";
 import {
   MailIcon,
@@ -133,6 +142,8 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<string | null>(() =>
     localStorage.getItem("plus-launcher-user") || sessionStorage.getItem("plus-launcher-user"),
   );
+  const [googleUser, setGoogleUser] = useState<User | null>(null);
+  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [settings, setSettings] = useState<LauncherSettings>(() => {
     try {
       const stored = localStorage.getItem(SETTINGS_KEY);
@@ -260,6 +271,66 @@ export default function App() {
     }
   }, [currentUser]);
 
+  // Keep Firebase Google Auth state in sync with currentUser
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        setGoogleUser(firebaseUser);
+        const displayName =
+          firebaseUser.displayName || firebaseUser.email || "Google User";
+        localStorage.setItem("plus-launcher-user", displayName);
+        setCurrentUser(displayName);
+      } else {
+        setGoogleUser(null);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  const handleGoogleSignIn = async () => {
+    setLoginError("");
+    setIsGoogleSigningIn(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      const displayName = user.displayName || user.email || "Google User";
+      setGoogleUser(user);
+      localStorage.setItem("plus-launcher-user", displayName);
+      setCurrentUser(displayName);
+      setIsCreatingAccount(false);
+      setIsForgotPassword(false);
+    } catch (error: unknown) {
+      const code =
+        typeof error === "object" && error !== null && "code" in error
+          ? String((error as { code?: unknown }).code)
+          : "";
+      const message =
+        error instanceof Error ? error.message : "Google sign-in failed.";
+
+      if (code === "auth/cancelled-popup-request") {
+        // Ignore duplicate popup cancellation
+      } else if (code === "auth/popup-closed-by-user") {
+        setLoginError("Sign-in popup was closed before completing.");
+      } else if (code === "auth/popup-blocked") {
+        setLoginError("Pop-up was blocked. Please allow pop-ups and try again.");
+      } else if (code === "auth/unauthorized-domain") {
+        setLoginError(
+          `This domain (${window.location.hostname}) is not authorized in Firebase Auth.`,
+        );
+      } else if (code === "auth/operation-not-allowed") {
+        setLoginError(
+          "Google Sign-In is not enabled in your Firebase project yet.",
+        );
+      } else {
+        setLoginError(message);
+      }
+    } finally {
+      setIsGoogleSigningIn(false);
+    }
+  };
+
   const [customApps, setCustomApps] = useState<StoredApp[]>([]);
   const [editingApp, setEditingApp] = useState<StoredApp | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -310,6 +381,10 @@ export default function App() {
 
     if (hasUpdates) {
       setDoc(doc(db, "globals", "settings"), updates, { merge: true }).catch((error) => {
+        if (!navigator.onLine || error?.code === "unavailable") {
+          console.warn("Offline: settings queued locally until connection returns.");
+          return;
+        }
         handleFirestoreError(error, OperationType.WRITE, "globals/settings");
       });
     }
@@ -343,6 +418,10 @@ export default function App() {
         }
       },
       (error) => {
+        if (!navigator.onLine || error?.code === "unavailable") {
+          console.warn("Offline: using locally cached launcher settings.");
+          return;
+        }
         handleFirestoreError(error, OperationType.GET, "globals/settings");
       }
     );
@@ -894,6 +973,23 @@ export default function App() {
             >
               {isForgotPassword ? "Reset Password" : isCreatingAccount ? "Create Account" : "Sign In"}
             </button>
+
+            {!isForgotPassword && (
+              <>
+                <div className="flex items-center gap-3 my-1">
+                  <div className="h-px flex-1 bg-white/10" />
+                  <span className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold">
+                    or
+                  </span>
+                  <div className="h-px flex-1 bg-white/10" />
+                </div>
+                <GoogleSignInButton
+                  onClick={handleGoogleSignIn}
+                  loading={isGoogleSigningIn}
+                  label="Sign in with Google"
+                />
+              </>
+            )}
             <div className="text-center mt-4 flex flex-col gap-3">
               <button
                 type="button"
@@ -918,6 +1014,7 @@ export default function App() {
             </div>
           </form>
         </div>
+        <OfflineIndicator />
       </div>
     );
   }
@@ -1143,7 +1240,18 @@ export default function App() {
           setIsModalOpen(true);
         }}
         currentUser={currentUser}
-        onLogout={() => {
+        googleUser={googleUser}
+        onGoogleSignIn={handleGoogleSignIn}
+        isGoogleSigningIn={isGoogleSigningIn}
+        onLogout={async () => {
+          if (auth.currentUser) {
+            try {
+              await signOut(auth);
+            } catch (err) {
+              console.error("Failed to sign out of Firebase Auth:", err);
+            }
+          }
+          setGoogleUser(null);
           localStorage.removeItem("plus-launcher-user");
           sessionStorage.removeItem("plus-launcher-user");
           setCurrentUser(null);
@@ -1176,6 +1284,12 @@ export default function App() {
             wallpaper: undefined,
           };
           saveSettings(defaults);
+          if (auth.currentUser) {
+            signOut(auth).catch((err) => {
+              console.error("Failed to sign out of Firebase Auth:", err);
+            });
+          }
+          setGoogleUser(null);
           localStorage.removeItem("plus-launcher-user");
           sessionStorage.removeItem("plus-launcher-user");
           setCurrentUser(null);
@@ -1204,6 +1318,8 @@ export default function App() {
         appName={settings.appName || "Plus+Launcher"}
         enabled={!!currentUser && !isLocked}
       />
+
+      <OfflineIndicator />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Download, X, Share, PlusSquare, MonitorDown, Smartphone } from 'lucide-react';
+import { useOnlineStatus } from './OfflineIndicator';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -48,6 +49,7 @@ const DownloadAppPopup: React.FC<DownloadAppPopupProps> = ({
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
     () => capturedInstallPrompt
   );
+  const isOnline = useOnlineStatus();
   const [isInstalled, setIsInstalled] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return isRunningStandalone() || localStorage.getItem(INSTALLED_STORAGE_KEY) === 'true';
@@ -242,7 +244,7 @@ const DownloadAppPopup: React.FC<DownloadAppPopupProps> = ({
 
   return (
     <div
-      className="fixed bottom-4 inset-x-4 z-50 flex justify-center pointer-events-none animate-in fade-in slide-in-from-bottom-4 duration-300"
+      className={`fixed ${isOnline ? 'bottom-4' : 'bottom-16 sm:bottom-4'} inset-x-4 z-50 flex justify-center pointer-events-none animate-in fade-in slide-in-from-bottom-4 duration-300`}
       role="dialog"
       aria-live="polite"
       aria-labelledby="download-app-title"
