@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Store } from "lucide-react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import {
   GoogleAuthProvider,
@@ -60,12 +60,12 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
 import Clock from "./components/Clock";
 import SearchBar from "./components/SearchBar";
 import AppCard from "./components/AppCard";
-import AddAppModal from "./components/AddAppModal";
 import LockScreen from "./components/LockScreen";
 import SettingsModal from "./components/SettingsModal";
 import DownloadAppPopup from "./components/DownloadAppPopup";
 import GoogleSignInButton from "./components/GoogleSignInButton";
 import OfflineIndicator from "./components/OfflineIndicator";
+import AppStoreModal, { SmartSiteIcon } from "./components/AppStoreModal";
 import type { AppItem, StoredApp, LauncherSettings } from "./types";
 import {
   MailIcon,
@@ -127,7 +127,7 @@ const UrlIcon: React.FC<{
 export default function App() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isEditMode, setIsEditMode] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAppStoreOpen, setIsAppStoreOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isLockSetupOpen, setIsLockSetupOpen] = useState(false);
   const [isPatternSetupOpen, setIsPatternSetupOpen] = useState(false);
@@ -332,7 +332,6 @@ export default function App() {
   };
 
   const [customApps, setCustomApps] = useState<StoredApp[]>([]);
-  const [editingApp, setEditingApp] = useState<StoredApp | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
@@ -350,10 +349,15 @@ export default function App() {
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) setCustomApps(parsed);
+        if (Array.isArray(parsed)) {
+          setCustomApps(parsed);
+          return;
+        }
       }
+      setCustomApps([]);
     } catch (error) {
       console.error("Failed to load apps", error);
+      setCustomApps([]);
     }
   };
 
@@ -379,7 +383,7 @@ export default function App() {
       hasUpdates = true;
     }
 
-    if (hasUpdates) {
+    if (hasUpdates && auth.currentUser) {
       setDoc(doc(db, "globals", "settings"), updates, { merge: true }).catch((error) => {
         if (!navigator.onLine || error?.code === "unavailable") {
           console.warn("Offline: settings queued locally until connection returns.");
@@ -428,21 +432,16 @@ export default function App() {
     return unsub;
   }, []);
 
-  const handleSaveApp = (app: StoredApp) => {
-    let newApps;
-    const exists = customApps.some((a) => a.id === app.id);
-    if (exists) {
-      newApps = customApps.map((a) => (a.id === app.id ? app : a));
-    } else {
-      newApps = [...customApps, app];
-    }
-    saveApps(newApps);
-    setIsModalOpen(false);
-    setEditingApp(null);
+  const handleAddAppFromStore = (app: StoredApp) => {
+    saveApps([...customApps, app]);
+  };
+
+  const handleUpdateAppFromStore = (updated: StoredApp) => {
+    saveApps(customApps.map((item) => (item.id === updated.id ? updated : item)));
   };
 
   const handleDeleteApp = (id: string) => {
-    if (id === "launcher-settings") return;
+    if (id === "launcher-settings" || id === "app-store") return;
     setConfirmDialog({
       isOpen: true,
       title: "Delete App",
@@ -667,51 +666,27 @@ export default function App() {
 
   const defaultApps: AppItem[] = [
     {
-      id: "chrome",
-      name: "Chrome",
+      id: "browsearch",
+      name: "BrowSearch",
       icon: ({ className, style }) => (
-        <UrlIcon
-          src="https://img.icons8.com/color/512/chrome.png"
-          name="Chrome"
-          className={className}
+        <img
+          src="/browsearch-logo.png"
+          alt="BrowSearch"
+          className={`${className || ""} object-cover rounded-xl bg-white shadow-sm`}
           style={style}
-          fallback={BrowserIcon}
         />
       ),
       color: "#2563eb",
-      action: () => window.open("https://www.google.com", "_blank"),
+      action: () => window.open("https://browsearch.vercel.app", "_blank"),
       isCustom: false,
+      url: "https://browsearch.vercel.app",
     },
     {
-      id: "colab",
-      name: "Google Colab",
-      icon: ({ className, style }) => (
-        <UrlIcon
-          src="https://upload.wikimedia.org/wikipedia/commons/d/d0/Google_Colaboratory_SVG_Logo.svg"
-          name="Google Colab"
-          className={className}
-          style={style}
-          fallback={CodeIcon}
-        />
-      ),
-      color: "#f97316",
-      action: () => window.open("https://colab.research.google.com/", "_blank"),
-      isCustom: false,
-    },
-    {
-      id: "photos",
-      name: "Photos",
-      icon: ({ className, style }) => (
-        <UrlIcon
-          src="https://img.icons8.com/color/512/google-photos.png"
-          name="Photos"
-          className={className}
-          style={style}
-          fallback={PhotosIcon}
-        />
-      ),
-      color: "#ec4899",
-      action: () => window.open("https://photos.google.com", "_blank"),
+      id: "app-store",
+      name: "App Store",
+      icon: ({ className, style }) => <Store className={className} style={style} />,
+      color: "#3b82f6",
+      action: () => setIsAppStoreOpen(true),
       isCustom: false,
     },
     {
@@ -724,79 +699,47 @@ export default function App() {
     },
   ];
 
-  const mappedCustomApps: AppItem[] = customApps.map((app) => {
-    let IconComponent = LinkIcon;
-    if (app.iconIdentifier && iconMap[app.iconIdentifier]) {
-      IconComponent = iconMap[app.iconIdentifier];
-    } else if (app.iconIdentifier && app.iconIdentifier.startsWith("http")) {
-      IconComponent = ({ className }) => (
-        <UrlIcon
-          src={app.iconIdentifier}
-          name={app.name}
-          className={className}
-        />
-      );
-    }
-
-    return {
-      id: app.id,
-      name: app.name,
-      icon: IconComponent,
-      color: app.color,
-      action: () => window.open(app.url, "_blank"),
-      isCustom: true,
-      url: app.url,
-    };
-  });
-
-  const allApps = useMemo(() => {
-    const mergedDefaults = defaultApps.map((defApp) => {
-      const customOverride = customApps.find((cApp) => cApp.id === defApp.id);
-      if (customOverride) {
-        let IconComponent = LinkIcon;
-        if (customOverride.iconIdentifier && iconMap[customOverride.iconIdentifier]) {
-          IconComponent = iconMap[customOverride.iconIdentifier];
-        } else if (customOverride.iconIdentifier && customOverride.iconIdentifier.startsWith("http")) {
-          IconComponent = ({ className }) => (
-            <UrlIcon
-              src={customOverride.iconIdentifier}
-              name={customOverride.name}
-              className={className}
+  const mappedCustomApps: AppItem[] = useMemo(
+    () =>
+      customApps.map((app) => {
+        let IconComponent: React.ComponentType<{ className?: string; style?: React.CSSProperties }> = LinkIcon;
+        if (app.iconIdentifier && iconMap[app.iconIdentifier] && app.iconIdentifier !== "LinkIcon") {
+          IconComponent = iconMap[app.iconIdentifier];
+        } else if (app.url) {
+          IconComponent = ({ className, style }) => (
+            <SmartSiteIcon
+              url={app.url}
+              preferredSrc={app.iconIdentifier}
+              alt={app.name}
+              className={`${className || ""} object-contain rounded-lg`}
+              fallbackColor={app.color}
+              fallbackClassName={className}
             />
           );
         }
 
         return {
-          id: defApp.id,
-          name: customOverride.name,
+          id: app.id,
+          name: app.name,
           icon: IconComponent,
-          color: customOverride.color,
-          action: () => window.open(customOverride.url, "_blank"),
-          isCustom: false,
-          url: customOverride.url,
+          color: app.color,
+          action: () => window.open(app.url, "_blank"),
+          isCustom: true,
+          url: app.url,
         };
-      }
+      }),
+    [customApps],
+  );
 
-      let defaultUrl = "";
-      if (defApp.id === "chrome") defaultUrl = "https://www.google.com";
-      else if (defApp.id === "colab") defaultUrl = "https://colab.research.google.com/";
-      else if (defApp.id === "photos") defaultUrl = "https://photos.google.com";
-
-      return {
-        ...defApp,
-        url: defaultUrl || undefined,
-      };
-    });
-
-    const extraCustomApps = mappedCustomApps.filter(
-      (customApp) => !defaultApps.some((defApp) => defApp.id === customApp.id)
-    );
-
-    return [...mergedDefaults, ...extraCustomApps];
-  }, [defaultApps, customApps, mappedCustomApps]);
+  const allApps = useMemo(
+    () => [
+      ...defaultApps.filter((app) => !(settings.deletedApps || []).includes(app.id)),
+      ...mappedCustomApps,
+    ],
+    [mappedCustomApps, settings.deletedApps],
+  );
 
   const filteredApps = allApps.filter((app) =>
-    !settings.deletedApps?.includes(app.id) &&
     app.name.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
@@ -1084,7 +1027,7 @@ export default function App() {
         <Header
           isEditMode={isEditMode}
           onToggleEditMode={() => setIsEditMode(!isEditMode)}
-          hasCustomApps={true}
+          hasCustomApps={customApps.length > 0}
           onReload={loadApps}
           onLock={
             settings.passwordEnabled ? () => setIsLocked(true) : undefined
@@ -1107,75 +1050,20 @@ export default function App() {
             <AppCard
               key={app.id}
               app={app}
-              isEditMode={isEditMode}
-              onEdit={() => {
-                let stored = customApps.find((a) => a.id === app.id);
-                if (!stored && app.id !== 'launcher-settings') {
-                  let defaultUrl = "";
-                  let defaultIcon = "LinkIcon";
-                  if (app.id === "chrome") {
-                    defaultUrl = "https://www.google.com";
-                    defaultIcon = "BrowserIcon";
-                  } else if (app.id === "colab") {
-                    defaultUrl = "https://colab.research.google.com/";
-                    defaultIcon = "CodeIcon";
-                  } else if (app.id === "photos") {
-                    defaultUrl = "https://photos.google.com";
-                    defaultIcon = "PhotosIcon";
-                  }
-
-                  stored = {
-                    id: app.id,
-                    name: app.name,
-                    url: defaultUrl,
-                    iconIdentifier: defaultIcon,
-                    color: app.color,
-                  };
-                }
-
-                if (stored) {
-                  setEditingApp(stored);
-                  setIsModalOpen(true);
-                }
-              }}
+              isEditMode={isEditMode && customApps.length > 0}
               onDelete={() => handleDeleteApp(app.id)}
             />
           ))}
-
-          <button
-            onClick={() => {
-              setEditingApp(null);
-              setIsModalOpen(true);
-            }}
-            className="aspect-square flex flex-col items-center justify-center p-4 rounded-2xl border border-white/10 text-gray-300 hover:text-white bg-white/5 backdrop-blur-2xl hover:bg-white/10 shadow-[0_4px_30px_rgba(0,0,0,0.1)] transition-all duration-300 group"
-          >
-            <div className="p-4 rounded-full bg-white/5 border border-white/10 group-hover:bg-white/10 transition-colors mb-2">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-8 w-8"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-            </div>
-            <span className="text-sm font-medium">Add App</span>
-          </button>
         </div>
       </div>
 
-      <AddAppModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSaveApp}
-        appToEdit={editingApp}
-        onDelete={handleDeleteApp}
+      <AppStoreModal
+        isOpen={isAppStoreOpen}
+        onClose={() => setIsAppStoreOpen(false)}
+        installedApps={customApps}
+        onAddApp={handleAddAppFromStore}
+        onUpdateApp={handleUpdateAppFromStore}
+        onRemoveApp={handleDeleteApp}
       />
 
       {/* Custom Confirmation Modal */}
@@ -1234,10 +1122,6 @@ export default function App() {
         onManageRecovery={() => {
           setIsSettingsOpen(false);
           setIsRecoveryUpdateOpen(true);
-        }}
-        onAddApp={() => {
-          setEditingApp(null);
-          setIsModalOpen(true);
         }}
         currentUser={currentUser}
         googleUser={googleUser}

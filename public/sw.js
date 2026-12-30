@@ -1,9 +1,10 @@
-const CACHE_NAME = 'plus-launcher-cache-v1';
+const CACHE_NAME = 'plus-launcher-cache-v3';
 
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/browsearch-logo.png',
   '/favicon.ico?v=2',
   '/favicon-32x32.png?v=2',
   '/apple-touch-icon.png?v=2',
@@ -23,7 +24,6 @@ const BYPASS_HOSTS = [
 
 const CACHEABLE_EXTERNAL_HOSTS = [
   'cdn.tailwindcss.com',
-  'www.google.com', // favicon service
   'fonts.googleapis.com',
   'fonts.gstatic.com',
 ];

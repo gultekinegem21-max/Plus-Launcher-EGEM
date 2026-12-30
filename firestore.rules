@@ -1,38 +1,87 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Default-deny
+
+    // Default-deny safety net
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helpers
-    function isSignedIn() { return request.auth != null; }
-    function incoming() { return request.resource.data; }
-    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
-    
+    // Core helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Validation blueprint: Public launcher branding settings
+    function isValidGlobalSettings(data) {
+      return data.keys().hasOnly(['appIcon', 'appName'])
+        && (!('appName' in data) || (data.appName is string && data.appName.size() <= 100))
+        && (!('appIcon' in data) || data.appIcon == null || (data.appIcon is string && data.appIcon.size() <= 900000));
+    }
+
+    // Validation blueprint: Feedback list document
+    function isValidGlobalFeedbacks(data) {
+      return data.keys().hasOnly(['list', 'updatedAt'])
+        && (!('list' in data) || (data.list is list && data.list.size() <= 500))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    // Validation blueprint: Chat message
     function isValidMessage(data) {
       return data.keys().hasAll(['text', 'userId', 'userName', 'createdAt'])
-        // Optional key handling
         && data.keys().hasOnly(['text', 'userId', 'userName', 'photoURL', 'createdAt'])
         && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
         && data.userId is string && data.userId == request.auth.uid
         && data.userName is string && data.userName.size() > 0 && data.userName.size() <= 100
-        && (data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('photoURL' in data) || data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 500))
         && data.createdAt == request.time;
     }
 
-    match /globals/{globalDoc} {
-      allow read, write: if true;
+    // Public branding settings (no PII): anyone can read app name/icon on the login screen;
+    // only verified signed-in users can update with schema validation.
+    match /globals/settings {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidGlobalSettings(incoming());
+      allow update: if isValidGlobalSettings(incoming())
+        && isVerifiedUser()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['appIcon', 'appName']);
+      allow delete: if false;
     }
 
+    // Feedback sync document: restricted to signed-in users.
+    match /globals/feedbacks {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidGlobalFeedbacks(incoming());
+      allow update: if isValidGlobalFeedbacks(incoming())
+        && isVerifiedUser()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['list', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Chat messages
     match /messages/{messageId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && isValidId(messageId) && isValidMessage(incoming());
-      allow update: if false; // immutable
-      allow delete: if false; // immutable
+      allow create: if isVerifiedUser() && isValidId(messageId) && isValidMessage(incoming());
+      allow update: if false;
+      allow delete: if false;
     }
-
   }
 }

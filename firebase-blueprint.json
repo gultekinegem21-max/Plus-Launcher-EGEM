@@ -5,28 +5,46 @@
       "description": "A chat message",
       "type": "object",
       "properties": {
-        "text": { "type": "string" },
-        "userId": { "type": "string" },
-        "userName": { "type": "string" },
-        "photoURL": { "type": "string" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["text", "userId", "userName", "createdAt"]
+    },
+    "GlobalSettings": {
+      "title": "GlobalSettings",
+      "description": "Public launcher branding settings (app name and icon)",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "maxLength": 100 },
+        "appIcon": { "type": "string", "maxLength": 900000 }
+      }
+    },
+    "GlobalFeedbacks": {
+      "title": "GlobalFeedbacks",
+      "description": "Synchronized feedback list document",
+      "type": "object",
+      "properties": {
+        "list": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      }
     },
     "UserFeedback": {
       "title": "UserFeedback",
       "description": "User feedback submission",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "user": { "type": "string" },
-        "text": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128 },
+        "user": { "type": "string", "maxLength": 100 },
+        "text": { "type": "string", "maxLength": 2000 },
         "category": { "type": "string", "enum": ["feature", "bug", "general", "praise"] },
-        "rating": { "type": "number", "minimum": 1, "maximum": 5 },
+        "rating": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" },
         "status": { "type": "string", "enum": ["new", "reviewed", "resolved"] },
-        "deviceInfo": { "type": "string" },
-        "adminNote": { "type": "string" }
+        "deviceInfo": { "type": "string", "maxLength": 100 },
+        "adminNote": { "type": "string", "maxLength": 1000 }
       },
       "required": ["id", "user", "text", "createdAt", "status"]
     }
@@ -36,8 +54,13 @@
       "schema": { "$ref": "#/entities/Message" },
       "description": "Global chat messages"
     },
+    "/globals/settings": {
+      "schema": { "$ref": "#/entities/GlobalSettings" },
+      "description": "Public launcher name and icon branding"
+    },
     "/globals/feedbacks": {
-      "description": "Global synchronized user feedback submissions and admin triage records"
+      "schema": { "$ref": "#/entities/GlobalFeedbacks" },
+      "description": "Synchronized user feedback submissions and triage records"
     }
   }
 }

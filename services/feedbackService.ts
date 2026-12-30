@@ -1,5 +1,6 @@
-import { doc, onSnapshot, setDoc, getDoc } from "firebase/firestore";
-import { db } from "../firebase";
+import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import { onAuthStateChanged } from "firebase/auth";
+import { db, auth } from "../firebase";
 
 export type FeedbackCategory = 'feature' | 'bug' | 'general' | 'praise';
 export type FeedbackStatus = 'new' | 'reviewed' | 'resolved';
@@ -63,6 +64,7 @@ export function saveLocalFeedbacks(feedbacks: UserFeedback[]) {
 
 // Sync feedbacks to Firestore
 async function syncToFirestore(feedbacks: UserFeedback[]) {
+  if (!auth.currentUser) return;
   try {
     await setDoc(
       doc(db, "globals", FIRESTORE_DOC_PATH),
@@ -190,49 +192,60 @@ export function subscribeToFeedbacks(callback: (feedbacks: UserFeedback[]) => vo
   window.addEventListener(FEEDBACK_EVENT, handleLocalChange);
   window.addEventListener('storage', handleLocalChange);
 
-  // Firestore real-time listener
+  // Firestore real-time listener (only attached when signed in with Firebase Auth)
   let unsubscribeFirestore: (() => void) | null = null;
-  try {
-    const feedbackDocRef = doc(db, "globals", FIRESTORE_DOC_PATH);
-    unsubscribeFirestore = onSnapshot(
-      feedbackDocRef,
-      (docSnap) => {
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          if (Array.isArray(data?.list)) {
-            // Merge with local storage
-            const remoteList: UserFeedback[] = data.list;
-            const localList = getLocalFeedbacks();
-            
-            // Map by id for fast merging
-            const mergedMap = new Map<string, UserFeedback>();
-            remoteList.forEach(item => mergedMap.set(item.id, item));
-            localList.forEach(item => {
-              if (!mergedMap.has(item.id)) {
-                mergedMap.set(item.id, item);
-              }
-            });
+  const attachListener = () => {
+    if (unsubscribeFirestore) return;
+    try {
+      const feedbackDocRef = doc(db, "globals", FIRESTORE_DOC_PATH);
+      unsubscribeFirestore = onSnapshot(
+        feedbackDocRef,
+        (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (Array.isArray(data?.list)) {
+              const remoteList: UserFeedback[] = data.list;
+              const localList = getLocalFeedbacks();
 
-            const merged = Array.from(mergedMap.values()).sort(
-              (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-            );
+              const mergedMap = new Map<string, UserFeedback>();
+              remoteList.forEach(item => mergedMap.set(item.id, item));
+              localList.forEach(item => {
+                if (!mergedMap.has(item.id)) {
+                  mergedMap.set(item.id, item);
+                }
+              });
 
-            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(merged));
-            callback(merged);
+              const merged = Array.from(mergedMap.values()).sort(
+                (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+              );
+
+              localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(merged));
+              callback(merged);
+            }
           }
+        },
+        (error) => {
+          console.warn("Firestore feedback listener error (relying on localStorage):", error);
         }
-      },
-      (error) => {
-        console.warn("Firestore feedback listener error (relying on localStorage):", error);
-      }
-    );
-  } catch (err) {
-    console.warn("Failed to attach Firestore listener:", err);
-  }
+      );
+    } catch (err) {
+      console.warn("Failed to attach Firestore listener:", err);
+    }
+  };
+
+  const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+    if (user) {
+      attachListener();
+    } else if (unsubscribeFirestore) {
+      unsubscribeFirestore();
+      unsubscribeFirestore = null;
+    }
+  });
 
   return () => {
     window.removeEventListener(FEEDBACK_EVENT, handleLocalChange);
     window.removeEventListener('storage', handleLocalChange);
+    unsubscribeAuth();
     if (unsubscribeFirestore) {
       unsubscribeFirestore();
     }

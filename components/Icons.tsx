@@ -1,8 +1,10 @@
 
 import React from 'react';
+import { Gamepad2 } from 'lucide-react';
 
 type IconProps = {
   className?: string;
+  style?: React.CSSProperties;
 };
 
 export const MailIcon = ({ className = 'h-6 w-6' }: IconProps) => (
@@ -85,10 +87,8 @@ export const TrashIcon = ({ className = 'h-6 w-6' }: IconProps) => (
   </svg>
 );
 
-export const GameIcon = ({ className = 'h-6 w-6' }: IconProps) => (
-  <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.631 8.41m5.96 5.96a14.926 14.926 0 01-5.841 2.58m-.119-8.54a6 6 0 00-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 00-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 01-2.448-2.448 14.9 14.9 0 01.06-.312m-2.24 2.39a4.493 4.493 0 00-1.757 4.306 4.493 4.493 0 004.306-1.758M16.5 9a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
-  </svg>
+export const GameIcon = ({ className = 'h-6 w-6', style }: IconProps) => (
+  <Gamepad2 className={className} style={style} strokeWidth={1.5} />
 );
 
 export const PlayStoreIcon = ({ className = 'h-6 w-6' }: IconProps) => (
@@ -149,7 +149,13 @@ export const ChatIcon = ({ className = 'h-6 w-6' }: IconProps) => (
   </svg>
 );
 
-export const iconMap: { [key: string]: React.ComponentType<{ className?: string }> } = {
+export const MoonIcon = ({ className = 'h-6 w-6', style }: IconProps) => (
+  <svg xmlns="http://www.w3.org/2000/svg" className={className} style={style} fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+  </svg>
+);
+
+export const iconMap: { [key: string]: React.ComponentType<{ className?: string; style?: React.CSSProperties }> } = {
   MailIcon,
   CalendarIcon,
   PhotosIcon,
@@ -173,4 +179,5 @@ export const iconMap: { [key: string]: React.ComponentType<{ className?: string 
   AppleAppStoreIcon,
   MicrosoftStoreIcon,
   ChatIcon,
+  MoonIcon,
 };
