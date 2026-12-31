@@ -363,6 +363,16 @@ export default function App() {
 
   useEffect(() => {
     loadApps();
+    const restoreKey = "plus-launcher-restore-all-apps-v1";
+    if (!localStorage.getItem(restoreKey)) {
+      localStorage.setItem(restoreKey, "1");
+      setSettings((prev) => {
+        if (!prev.deletedApps || prev.deletedApps.length === 0) return prev;
+        const updated = { ...prev, deletedApps: [] };
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(updated));
+        return updated;
+      });
+    }
   }, []);
 
   const saveApps = (newApps: StoredApp[]) => {
@@ -680,6 +690,54 @@ export default function App() {
       action: () => window.open("https://browsearch.vercel.app", "_blank"),
       isCustom: false,
       url: "https://browsearch.vercel.app",
+    },
+    {
+      id: "chrome",
+      name: "Chrome",
+      icon: BrowserIcon,
+      color: "#2563eb",
+      action: () => window.open("https://www.google.com", "_blank"),
+      isCustom: false,
+    },
+    {
+      id: "playstore",
+      name: "Google Play",
+      icon: PlayStoreIcon,
+      color: "#0ea5e9",
+      action: () => window.open("https://play.google.com", "_blank"),
+      isCustom: false,
+    },
+    {
+      id: "roblox",
+      name: "Roblox",
+      icon: GameIcon,
+      color: "#ef4444",
+      action: () => window.open("https://www.roblox.com", "_blank"),
+      isCustom: false,
+    },
+    {
+      id: "minecraft",
+      name: "Minecraft",
+      icon: GameIcon,
+      color: "#10b981",
+      action: () => window.open("https://www.minecraft.net", "_blank"),
+      isCustom: false,
+    },
+    {
+      id: "colab",
+      name: "Google Colab",
+      icon: CodeIcon,
+      color: "#f97316",
+      action: () => window.open("https://colab.research.google.com/", "_blank"),
+      isCustom: false,
+    },
+    {
+      id: "photos",
+      name: "Photos",
+      icon: PhotosIcon,
+      color: "#ec4899",
+      action: () => window.open("https://photos.google.com", "_blank"),
+      isCustom: false,
     },
     {
       id: "app-store",
@@ -1027,7 +1085,7 @@ export default function App() {
         <Header
           isEditMode={isEditMode}
           onToggleEditMode={() => setIsEditMode(!isEditMode)}
-          hasCustomApps={customApps.length > 0}
+          hasCustomApps={allApps.some((app) => app.id !== "app-store" && app.id !== "launcher-settings")}
           onReload={loadApps}
           onLock={
             settings.passwordEnabled ? () => setIsLocked(true) : undefined
@@ -1050,7 +1108,7 @@ export default function App() {
             <AppCard
               key={app.id}
               app={app}
-              isEditMode={isEditMode && customApps.length > 0}
+              isEditMode={isEditMode}
               onDelete={() => handleDeleteApp(app.id)}
             />
           ))}
